@@ -1,0 +1,13 @@
+{
+  "name": "skyshield-detector",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SkyShield SOC Event Detector",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "node-fetch": "^3.3.1"
+  }
+}

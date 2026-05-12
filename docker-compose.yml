@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: skyshield-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-skyshield}
+      POSTGRES_USER: ${POSTGRES_USER:-skyshield_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skyshield_pass}
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skyshield_user}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - skyshield-net
+
+  backend:
+    build: ./backend
+    container_name: skyshield-backend
+    environment:
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-skyshield}
+      DB_USER: ${DB_USER:-skyshield_user}
+      DB_PASSWORD: ${DB_PASSWORD:-skyshield_pass}
+      PORT: ${PORT:-4000}
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+    ports:
+      - "${PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - skyshield-net
+
+  detector:
+    build: ./detector
+    container_name: skyshield-detector
+    environment:
+      BACKEND_URL: http://backend:4000
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - skyshield-net
+
+  frontend:
+    build: ./frontend
+    container_name: skyshield-frontend
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+      VITE_WS_URL: ${VITE_WS_URL:-http://localhost:4000}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - skyshield-net
+
+volumes:
+  pgdata:
+
+networks:
+  skyshield-net:
+    driver: bridge
